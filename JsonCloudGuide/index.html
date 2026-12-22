@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JSON 雲端備份申請說明 by Charles Nextime</title>
+
+<script>
+    document.documentElement.style.visibility = 'hidden';
+    const APP_VER = "1.00e";
+</script>
+
+<script src="../loader_engine.js?ver=1.00e"></script>
+
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>☁️ JSON 雲端備份申請說明</h1>
+            <div class="alert-box">
+                <p class="alert-text">
+                ★ 提供以下方案：
+                <br>□ Upstash (推薦) 所有網頁服務都共用一組 URL 和 Token 
+                <br>□ Firebase 每個網頁服務都要建立各自的專案，空間大且穩定
+                <br><br>
+                    ★ 第一次在應用程式中設定好連線資訊後，<br>請務必先按一下「上傳」按鈕，以更新雲端端的初始資料，確保後續讀取正常。
+                </p>
+            </div>
+        </header>
+
+        <section class="glass-card">
+            <div class="card-header">
+                <div class="icon icon-red">U</div>
+                <a href="https://upstash.com" target="_blank" class="url-link" style="color:#c53030">https://upstash.com</a>
+                <span class="badge badge-red">免費版限制：每月 500k 次讀取，總容量 256MB</span>
+            </div>
+
+            <div class="step-row">
+                <div class="step-num upstash-num">1</div>
+                <div class="step-content">
+                    <p class="step-title">用 google 帳號登入</p>
+                </div>
+            </div>
+
+            <div class="step-row">
+                <div class="step-num upstash-num">2</div>
+                <div class="step-content">
+                    <p class="step-title">點 [Create Database] 建立一個資料庫名稱</p>
+                    <ul class="sub-list">
+                        <li><strong>[Name]</strong> 取英文名稱，如 MyDB</li>
+                        <li><strong>[Primary Region]</strong> 可選 [Google Cloud Platform] 的 [lowa, USA]<br>(要快一點，可選 [Amazon Web Services] 的 [N. Virginia] 或 [Ohio])</li>
+                        <li>按 [Next] 兩次，最後按 [Create]</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="step-row">
+                <div class="step-num upstash-num">3</div>
+                <div class="step-content">
+                    <p class="step-title">畫面往下移一點，到 [Connect] 那，點選右邊的「眼睛」解開被打星號的 Token</p>
+                    <div class="code-block">
+                        UPSTASH_REDIS_REST_URL="<span class="highlight-yellow">https://steady-guinea-數字.upstash.io</span>"<br>
+                        UPSTASH_REDIS_REST_TOKEN="<span class="highlight-yellow">一串很長的英文加數字</span>"
+                    </div>
+                    <p style="margin-top: 20px; color: #e53e3e; font-weight: bold; background: #fff5f5; padding: 10px; border-radius: 8px; display: inline-block; border: 1px solid #feb2b2;">
+                        請複製引號內的 URL(https://到 io) 和 Token(一串很長的英文加數字)，設定要用到
+                    </p>
+                </div>
+            </div>
+        </section>
+        
+        <section class="glass-card">
+            <div class="card-header">
+                <div class="icon icon-orange">F</div>
+                <a href="https://firebase.google.com" target="_blank" class="url-link" style="color:#e67e22">https://firebase.google.com</a>
+                <span class="badge badge-orange">免費版限制：每個專案 1GB 儲存量，每天下載 360MB</span>
+            </div>
+
+            <div class="step-row">
+                <div class="step-num firebase-num">1</div>
+                <div class="step-content">
+                    <p class="step-title">用 google 帳號登入</p>
+                    <ul class="sub-list">
+                        <li>選擇中間下方「建立新的 Firebase 專案」或點選「Get started in console」</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="step-row">
+                <div class="step-num firebase-num">2</div>
+                <div class="step-content">
+                    <p class="step-title">建立新的 Firebase 專案</p>
+                    <ul class="sub-list">
+                        <li>點選「建立新的 Firebase 專案」或「如要開始使用，請設定 Firebase 專案」</li>
+                        <li><strong>[專案名稱]</strong> 隨便取(或 classkudox) -> 一直按「繼續」</li>
+                        <li>選擇帳面帳號後按「建立專案」</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="step-row">
+                <div class="step-num firebase-num">3</div>
+                <div class="step-content">
+                    <p class="step-title">啟用 Realtime Database</p>
+                    <ul class="sub-list">
+                        <li>在側邊欄選擇「資料庫和儲存空間」 -> <strong>[Realtime Database]</strong></li>
+                        <li>點選「建立資料庫」 -> 選擇「美國」 (下一步) -> 「啟用」</li>
+                        <li>★ 得到資料庫 URL：<code>https://你的專案名稱-default-rtdb.firebaseio.com/</code></li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="step-row">
+                <div class="step-num firebase-num">4</div>
+                <div class="step-content">
+                    <p class="step-title">規則設定 與 自訂 Key ID</p>
+                    <ul class="sub-list">
+                        <li>點選上方「規則」，將原有內容取代為 (★請務必將 <span class="highlight-red-text">YOUR_CUSTOM_KEY</span> 更換其他字串！)：</li>
+                        <div class="code-container">
+                            <pre class="code-block" id="firebase-rules">{
+  "rules": {
+    "<span class="highlight-red-text">YOUR_CUSTOM_KEY</span>": {
+      ".read": true,
+      ".write": true
+    }
+  }
+}</pre>
+                            <button class="copy-btn" onclick="copyRules()">📋 複製規則</button>
+                        </div>
+                        <li>按<strong>「發布」</strong></li>
+                        <li>★ 上面的 <span class="highlight-red-text">YOUR_CUSTOM_KEY</span> (<span class="highlight-red-text">請不要用這個！</span>) 即為設定所需的 Key ID</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <footer>
+            <p>© 2026 Charles Nextime. All rights reserved.</p>
+        </footer>
+    </div>
+
+</body>
+</html>

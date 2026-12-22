@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="screen-orientation" content="portrait">
+<meta name="x5-orientation" content="portrait">
+<title>三國 RPG 塔防</title>
+<link rel="icon" href="favicon.ico">
+<style>html{visibility:hidden}</style>
+<script>var APP_VER='1.7.9b',APP_JSX='vanilla';</script>
+<script src="../loader_engine.js?ver=1.0.1c"></script>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- 主選單 -->
+  <div id="screen-menu" class="screen active">
+    <div class="menu-bg"></div>
+    <div class="menu-content">
+      <h1 class="game-title">三國 <span class="title-sub">RPG 塔防</span></h1>
+      <p class="game-subtitle">亂世英雄，誰與爭鋒</p>
+      <div class="menu-btns">
+        <button class="btn btn-primary" onclick="UI.showCampaign()">⚔️ 征 戰</button>
+        <button class="btn btn-secondary" onclick="UI.showRecruitMenu()">📜 招 募</button>
+        <button class="btn btn-secondary" onclick="UI.showArmoryMenu()">🛡️ 武 備</button>
+        <button class="btn btn-secondary" onclick="UI.showDaily()" style="background:linear-gradient(135deg,#1a4a6a,#2a6a8a)">💎 每 日</button>
+        <button id="lb-menu-btn" class="btn btn-primary" onclick="UI.showLeaderboard()" style="background:linear-gradient(135deg,#b8860b,#daa520)">🏆 排行榜</button>
+        <button class="btn btn-small" onclick="UI.showSettings()">⚙️ 設 定</button>
+      </div>
+      <div class="menu-info">
+        <span id="menu-gold">金幣：0</span>
+        <span id="menu-diamond">💎：0</span>
+        <span id="menu-heroes">武將：0</span>
+        <span id="menu-weapons">武器：0</span>
+      </div>
+      <footer class="menu-footer"></footer>
+    </div>
+  </div>
+
+  <!-- 招募子選單 -->
+  <div id="screen-recruit" class="screen">
+    <div class="screen-header">
+      <button class="btn-back" onclick="UI.showMenu()">←</button>
+      <h2>📜 招 募</h2>
+    </div>
+    <div class="menu-btns" style="padding-top:40px;">
+      <button class="btn btn-secondary" id="btn-recruit-main" onclick="UI.showGacha()">三國群雄</button>
+      <button class="btn btn-secondary" onclick="UI.showEventGacha()" style="background:linear-gradient(135deg,#6a2a8a,#8a4aaa)">時空裂隙</button>
+    </div>
+  </div>
+
+  <!-- 武備子選單 -->
+  <div id="screen-armory" class="screen">
+    <div class="screen-header">
+      <button class="btn-back" onclick="UI.showMenu()">←</button>
+      <h2>🛡️ 武 備</h2>
+    </div>
+    <div class="menu-btns" style="padding-top:40px;">
+      <button class="btn btn-secondary" onclick="UI.showHeroes()" style="background:linear-gradient(135deg,#2c3e50,#34495e)">🦸 武 將</button>
+      <button class="btn btn-secondary" onclick="UI.showWeapons()" style="background:linear-gradient(135deg,#5a2a3a,#7a3a4a)">🗡️ 武 器</button>
+    </div>
+  </div>
+
+  <!-- 征戰地圖 -->
+  <!-- 征戰模式選擇 -->
+  <div id="screen-campaign" class="screen">
+    <div class="screen-header">
+      <button class="btn-back" onclick="UI.showMenu()">←</button>
+      <h2>⚔ 征 戰</h2>
+    </div>
+    <div class="campaign-mode-card" onclick="UI.showCampaignStages()">
+      <div class="cmc-icon">⚔</div>
+      <div class="cmc-title">征服天下</div>
+      <div class="cmc-desc">征服六大戰役，挑戰不同難度</div>
+    </div>
+    <div class="campaign-mode-card" onclick="UI.showChallenge()">
+      <div class="cmc-icon">🌊</div>
+      <div class="cmc-title">挑戰模式</div>
+      <div class="cmc-desc">無限波次，越強越遠</div>
+    </div>
+    <div class="campaign-mode-card" onclick="UI.showBossRush()">
+      <div class="cmc-icon">👹</div>
+      <div class="cmc-title">連續Boss戰</div>
+      <div class="cmc-desc">場場硬仗，考驗極限</div>
+    </div>
+  </div>
+
+  <!-- 戰鬥畫面 -->
+  <div id="screen-battle" class="screen">
+    <div class="battle-hud" id="battle-hud">
+      <div class="hud-top">
+        <button class="btn-back" onclick="UI.exitBattle()">← 退出</button>
+        <button class="btn-pause" id="btn-pause" onclick="Game.togglePause()">⏸</button>
+        <div class="hud-item"><span id="hud-lives">❤️ 3</span></div>
+        <div class="hud-item"><span id="hud-food">🍖 0</span></div>
+        <div class="hud-item"><span id="hud-gold">💰 0</span></div>
+        <div class="hud-item" id="hud-wave">第 1 波</div>
+      </div>
+      <div class="hud-stage-name" id="hud-stage-name">關卡名稱</div>
+    </div>
+    <div id="battle-grid" class="battle-grid"></div>
+    <div id="waiting-area" class="waiting-area">
+      <div class="recycle-bin" id="recycle-bin" onclick="UI.recycleUnit()">🗑️<br><span style="font-size:10px;">回收+1🍖</span></div>
+    </div>
+    <div id="unit-actions" class="unit-actions" style="display:none;">
+      <button onclick="UI.sendUnitToWaiting()">⬆ 送回等待區</button>
+      <button onclick="UI.recycleBattleUnit()">🗑️ 回收+1🍖</button>
+    </div>
+    <div id="skill-bar-left" class="skill-bar-side left" style="display:none;"></div>
+    <div id="skill-bar-right" class="skill-bar-side right" style="display:none;"></div>
+    <div id="battle-bar" class="battle-bar">
+      <button class="recruit-btn" id="btn-recruit" onclick="UI.doRecruit()">征招 🍖<span id="recruit-cost">10</span></button>
+      <div class="bar-units" id="bar-units"></div>
+      <div class="speed-controls">
+        <button class="speed-btn active" data-speed="1" onclick="Game.setSpeed(1)">x1</button>
+        <button class="speed-btn" data-speed="2" onclick="Game.setSpeed(2)">x2</button>
+        <button class="speed-btn" data-speed="3" onclick="Game.setSpeed(3)">x3</button>
+      </div>
+    </div>
+    <div id="pause-overlay" class="pause-overlay" style="display:none;">
+      <div class="pause-text">⏸ 暫停中</div>
+      <button class="btn btn-primary" onclick="Game.togglePause()">▶ 繼續</button>
+    </div>
+  </div>
+
+  <!-- 征戰關卡列表（原 screen-campaign 內容） -->
+  <div id="screen-campaign-stages" class="screen">
+    <div class="screen-header">
+      <button class="btn-back" onclick="UI.showCampaign()">←</button>
+      <h2>征戰天下</h2>
+    </div>
+    <div class="campaign-info">
+      <span id="campaign-stamina">⚡ 體力 120/120</span>
+    </div>
+    <div id="difficulty-tabs" class="diff-tabs">
+      <button class="diff-btn active" data-diff="normal" onclick="UI.selectDifficulty('normal')">正常</button>
+      <button class="diff-btn" data-diff="hard" onclick="UI.selectDifficulty('hard')">困難</button>
+      <button class="diff-btn" data-diff="hell" onclick="UI.selectDifficulty('hell')">地獄</button>
+    </div>
+    <div id="campaign-list" class="campaign-list"></div>
+  </div>
+
+  <!-- 挑戰模式 -->
+  <div id="screen-challenge" class="screen">
+    <div class="screen-header">
+      <button class="btn-back" onclick="UI.showCampaign()">←</button>
+      <h2>🌊 挑戰模式</h2>
+    </div>
+    <div class="challenge-content">
+      <div class="challenge-stats">
+        <div class="challenge-stat-item">
+          <span class="cs-label">目前波數</span>
+          <span class="cs-value" id="challenge-wave">0</span>
+        </div>
+        <div class="challenge-stat-item">
+          <span class="cs-label">金幣</span>
+          <span class="cs-value" id="challenge-gold">0</span>
+        </div>
+        <div class="challenge-stat-item">
+          <span class="cs-label">最高波數</span>
+          <span class="cs-value cs-best" id="challenge-best">0</span>
+        </div>
+      </div>
+      <div class="challenge-info-box">
+        <div class="ci-row"><span>每波敵人增加：</span><span>ATK +45% / HP +60%</span></div>
+        <div class="ci-row"><span>Boss 出現：</span><span>每 5 波</span></div>
+        <div class="ci-row"><span>消耗體力：</span><span style="color:#2ecc71;">免費</span></div>
+      </div>
+      <div class="challenge-btns">
+        <button class="btn btn-primary" onclick="UI.startChallenge()">⚔ 開始挑戰</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Boss Rush -->
+  <div id="screen-bossrush" class="screen">
+    <div class="screen-header">
+      <button class="btn-back" onclick="UI.showCampaign()">←</button>
+      <h2>👹 連續Boss戰</h2>
+    </div>
+    <div class="bossrush-content">
+      <div class="bossrush-progress" id="bossrush-progress"></div>
+      <div class="bossrush-stats">
+        <div class="br-stat-item">
+          <span class="cs-label">已擊殺</span>
+          <span class="cs-value" id="bossrush-kills">0</span>
+        </div>
+        <div class="br-stat-item">
+          <span class="cs-label">最高紀錄</span>
+          <span class="cs-value cs-best" id="bossrush-best">0</span>
+        </div>
+      </div>
+      <div class="bossrush-info-box">
+        <div class="ci-row"><span>固定 20 場 Boss 戰</span><span></span></div>
+        <div class="ci-row"><span>Boss 屬性：</span><span>×3 ~ ×200</span></div>
+        <div class="ci-row"><span>每場後休息：</span><span>補陣容 + 恢復50%HP</span></div>
+      </div>
+      <div class="challenge-btns">
+        <button class="btn btn-primary" onclick="UI.startBossRush()">👹 開始Boss Rush</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Boss Rush 休息畫面 -->
+  <div id="screen-boss-rest" class="screen">
+    <div class="screen-header">
+      <h2>🏕 休息階段</h2>
+    </div>
+    <div class="boss-rest-content">
+      <div class="rest-progress" id="rest-progress"></div>
+      <div class="rest-stats">
+        <div class="rest-stat-row">
+          <span>已擊殺 Boss</span>
+          <span class="rest-kills" id="rest-kills">0</span>
+        </div>
+        <div class="rest-stat-row">
+          <span>全體恢復</span>
+          <span style="color:#2ecc71;">+50% HP</span>
+        </div>
+      </div>
+      <div class="rest-info">
+        <div style="color:#8a7a6a;font-size:13px;text-align:center;margin-bottom:8px;">可調整上陣陣容（無金幣/食物消耗）</div>
+        <div class="rest-deploy-slots" id="rest-deploy-slots"></div>
+      </div>
+      <div class="challenge-btns">
+        <button class="btn btn-primary" onclick="UI.continueBossRush()">▶ 繼續下一戰</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 戰鬥結果 -->
+  <div id="screen-result" class="screen">
+    <div class="result-overlay">
+      <div class="result-box" id="result-box">
+        <h2 id="result-title">勝 利</h2>
+        <div class="result-rewards" id="result-rewards"></div>
+        <div class="result-btns">
+          <button class="btn btn-primary" onclick="UI.afterResult()">繼 續</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 招募 -->
+  <div id="screen-gacha" class="screen">
+    <div class="screen-header">
+      <button class="btn-back" onclick="UI.showMenu()">←</button>
+      <h2>武將招募</h2>
+    </div>
+    <div class="gacha-content">
+      <div class="gacha-info">
+        <span>金幣：<span id="gacha-gold">0</span></span>
+      </div>
+      <div class="gacha-bottom-bar">
+        <button class="btn btn-primary gacha-btn" id="btn-gacha" onclick="UI.doGacha()"><span class="gacha-btn-count">×1</span><span class="gacha-btn-cost">10 金</span></button>
+        <button class="btn btn-primary gacha-btn" id="btn-gacha10" onclick="UI.doGacha10()"><span class="gacha-btn-count">×10</span><span class="gacha-btn-cost">100 金</span></button>
+        <button class="btn btn-primary gacha-btn" id="btn-gacha100" onclick="UI.doGacha100()"><span class="gacha-btn-count">×100</span><span class="gacha-btn-cost">1000 金</span></button>
+      </div>
+      <div class="gacha-result" id="gacha-result"></div>
+      <div class="gacha-heroes" id="gacha-heroes"></div>
+    </div>
+  </div>
+
+  <!-- 時空裂隙活動池 -->
+  <div id="screen-event-gacha" class="screen">
+    <div class="screen-header">
+      <button class="btn-back" onclick="UI.showMenu()">←</button>
+      <h2>⏳ 時空裂隙</h2>
+    </div>
+    <div class="gacha-content">
+      <div class="gacha-info">
+        <span>💎 鑽石：<span id="event-gacha-diamond">0</span></span>
+        <span style="margin-left:12px;color:#b8a898;">當前系列：<span id="event-gacha-series">楚漢爭霸</span></span>
+      </div>
+      <div style="padding:4px 12px;font-size:12px;color:#ffd700;background:rgba(255,215,0,0.08);border-radius:6px;margin:0 12px 8px;">⭐ 10連保底必出無雙英雄碎片！</div>
+      <div class="gacha-bottom-bar">
+        <button class="btn btn-primary gacha-btn" id="btn-event-gacha" onclick="UI.doEventGacha()"><span class="gacha-btn-count">×1</span><span class="gacha-btn-cost">30 💎</span></button>
+        <button class="btn btn-primary gacha-btn" id="btn-event-gacha10" onclick="UI.doEventGacha10()"><span class="gacha-btn-count">×10</span><span class="gacha-btn-cost">300 💎</span></button>
+      </div>
+      <div class="gacha-result" id="event-gacha-result"></div>
+      <div class="gacha-heroes" id="event-gacha-heroes"></div>
+    </div>
+  </div>
+
+  <!-- 武將管理 -->
+  <div id="screen-heroes" class="screen">
+    <div class="screen-header">
+      <button class="btn-back" onclick="UI.showMenu()">←</button>
+      <h2>武將管理</h2>
+      <button class="btn-synergy-help" onclick="UI.showSynergyHelp()">加乘說明</button>
+    </div>
+    <div class="heroes-list" id="heroes-list"></div>
+    <div id="synergy-help-modal" class="modal-overlay" style="display:none;" onclick="if(event.target===this)UI.hideSynergyHelp()">
+      <div class="modal-box synergy-help-box">
+        <div class="modal-header">
+          <h3>加乘說明</h3>
+          <span class="modal-close" onclick="UI.hideSynergyHelp()">✕</span>
+        </div>
+        <div class="modal-body" id="synergy-help-body"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 武器管理 -->
+  <div id="screen-weapons" class="screen">
+    <div class="screen-header">
+      <button class="btn-back" onclick="UI.showMenu()">←</button>
+      <h2>武器管理</h2>
+    </div>
+    <div class="weapons-list" id="weapons-list"></div>
+  </div>
+
+  <!-- 排行榜 -->
+  <div id="screen-leaderboard" class="screen">
+    <div class="screen-header">
+      <button class="btn-back" onclick="UI.showMenu()">←</button>
+      <h2>🏆 排行榜</h2>
+    </div>
+    <div class="leaderboard-content" id="leaderboard-content"></div>
+  </div>
+
+  <!-- 每日商店與任務 -->
+  <div id="screen-daily" class="screen">
+    <div class="screen-header">
+      <button class="btn-back" onclick="UI.showMenu()">←</button>
+      <h2>💎 每日系統</h2>
+    </div>
+    <div class="daily-content">
+      <div class="daily-card daily-login">
+        <div class="daily-section-title">🎁 每日登入</div>
+        <div id="daily-login-status"></div>
+      </div>
+      <div class="daily-section">
+        <div class="daily-section-title">🛒 每日商店</div>
+        <div id="daily-shop-list" class="daily-shop-grid"></div>
+      </div>
+      <div class="daily-section">
+        <div class="daily-section-title">📋 每日任務</div>
+        <div id="daily-task-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 姓名輸入彈窗 -->
+  <div id="name-dialog" class="modal-overlay" style="display:none;">
+    <div class="modal-box name-dialog-box">
+      <div class="modal-header">
+        <h3>請輸入排行榜名稱</h3>
+      </div>
+      <div class="modal-body">
+        <input id="name-input" type="text" maxlength="16" placeholder="最多8個中文字或16個字母" style="width:100%;padding:10px;font-size:16px;border:1px solid #5a3a20;border-radius:6px;background:#2d1810;color:#f0e6d0;">
+        <div style="margin-top:12px;display:flex;gap:8px;justify-content:center;">
+          <button class="btn btn-primary" style="min-width:auto;padding:10px 24px;" onclick="UI.submitPlayerName()">確認</button>
+          <button class="btn btn-small" onclick="UI.closeNameDialog()">取消</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 設定 -->
+  <div id="screen-settings" class="screen">
+    <div class="screen-header">
+      <button class="btn-back" onclick="UI.showMenu()">←</button>
+      <h2>設 定</h2>
+    </div>
+    <div class="settings-content">
+      <!-- 基礎設定 -->
+      <div class="settings-section-title">基礎設定</div>
+      <div class="settings-item">
+        <span>音效</span>
+        <label class="toggle-switch">
+          <input type="checkbox" id="setting-sound" onchange="UI.toggleSound(this.checked)">
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+      <!-- 時空裂隙系列（僅開發模式顯示） -->
+      <div class="settings-section-title" id="setting-series-title" style="display:none;">時空裂隙系列</div>
+      <div class="settings-item" id="setting-series-item" style="display:none;cursor:pointer;" onclick="UI.toggleSeriesOverride()">
+        <span>當前系列</span>
+        <span><span id="setting-series-label" style="color:#ffd700;">自動 (依月份)</span> <span style="color:#8a7a6a;font-size:12px;">[切換]</span></span>
+      </div>
+
+      <!-- 禮包兌換 -->
+      <div class="settings-section-title">禮包兌換</div>
+      <div class="settings-item" style="flex-direction:column;align-items:stretch;gap:8px;">
+        <span>輸入禮包碼</span>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <input id="setting-gift-code" type="text" placeholder="請輸入禮包碼" style="flex:1;padding:6px 10px;border:1px solid #5a3a20;border-radius:4px;background:#2d1810;color:#f0e6d0;font-size:14px;">
+          <button class="btn btn-primary btn-sm" onclick="UI.redeemGiftCode()">兌換</button>
+        </div>
+      </div>
+
+      <!-- 排行榜設定 -->
+      <div class="settings-section-title">排行榜設定</div>
+      <div class="settings-item" style="cursor:pointer;" onclick="UI.showNameDialog()">
+        <span>排行榜名稱</span>
+        <span><span id="setting-lb-name" style="color:#ffd700;">(未設定)</span> <span style="color:#8a7a6a;font-size:12px;">[修改]</span></span>
+      </div>
+      <div class="settings-item" id="setting-lb-clean-item" style="cursor:pointer;" onclick="UI.cleanupLeaderboard()">
+        <span>🧹 清理排行榜</span>
+        <span style="color:#8a7a6a;font-size:12px;">[開發工具]</span>
+      </div>
+
+      <!-- 資料轉移 -->
+      <div class="settings-section-title">資料轉移</div>
+      <div class="settings-item">
+        <span>復原名稱</span>
+        <input id="cloud-name" type="text" maxlength="16" placeholder="玩家名稱" style="width:120px;">
+      </div>
+      <div class="settings-item">
+        <span>復原密碼</span>
+        <input id="cloud-password" type="password" placeholder="輸入密碼" style="width:120px;">
+      </div>
+      <div class="settings-item">
+        <span>密碼確認</span>
+        <input id="cloud-password-confirm" type="password" placeholder="再次輸入密碼" style="width:120px;">
+      </div>
+      <div style="display:flex;gap:8px;justify-content:center;margin:10px 0;">
+        <button class="btn btn-secondary btn-sm" onclick="UI.cloudUpload()">轉移上傳</button>
+        <button class="btn btn-secondary btn-sm" onclick="UI.cloudDownload()">轉移下載</button>
+      </div>
+      <div id="cloud-status" style="font-size:12px;color:#8a7a6a;text-align:center;margin:0 0 8px 0;"></div>
+
+      <!-- 危險操作 -->
+      <div class="settings-section-title">危險操作</div>
+      <button class="btn btn-danger" onclick="UI.showResetConfirm()">重置所有資料</button>
+    </div>
+  </div>
+
+  <!-- Scroll to top button -->
+  <div id="scroll-top" onclick="UI.scrollToTop()">↑</div>
+
+</body>
+</html>
