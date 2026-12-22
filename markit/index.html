@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>清點小幫手</title>
+        <!-- Web Icons -->
+    <link rel="icon" type="image/png" href="icon/markit.png">
+    <link rel="apple-touch-icon" href="icon/markit.png">
+
+<script>
+    document.documentElement.style.visibility = 'hidden';
+    const APP_VER = "1.01d";
+</script>
+
+<script src="../loader_engine.js?ver=1.01d"></script>
+    
+    <style>
+        .quick-select-tags { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 15px; 
+
+}
+        .tag-btn { background: var(--primary); opacity: 0.8; color: white; padding: 6px 
+
+12px; border-radius: 15px; cursor: pointer; font-size: 0.9rem; border: none; transition: 
+
+0.2s; }
+        .tag-btn:hover { opacity: 1; transform: scale(1.05); }
+        .clickable-task { text-decoration: underline; cursor: pointer; color: var(--
+
+primary); font-weight: bold; }
+        .clickable-task:hover { filter: brightness(0.8); }
+        .empty-hint { grid-column: 1 / -1; text-align: center; padding: 100px 20px; 
+
+color: #888; font-size: 1.5rem; font-weight: bold; }
+        /* 總名單全完成樣式 */
+        .all-done-msg { text-align: center; font-size: 1.8rem; color: #28a745; padding: 
+
+50px 0; font-weight: bold; }
+    </style>
+</head>
+<body data-theme="soft">
+
+<header>
+    <div class="logo">清點小幫手</div>
+
+
+
+<div class="nav-buttons">
+
+
+
+<div class="nav-buttons">
+    <div class="dropdown">
+        <button class="nav-btn" onclick="handleReadAction(event)">讀取</button>
+        <div id="readMenu" class="dropdown-content">
+            <a href="javascript:void(0)" onclick="triggerImport()">從本地匯入</a>
+            <a href="javascript:void(0)" onclick="cloudSync('DOWNLOAD')">從雲端下載</a>
+        </div>
+    </div>
+
+    <div class="dropdown">
+        <button class="nav-btn" onclick="handleSaveAction(event)">存檔</button>
+        <div id="saveMenu" class="dropdown-content">
+            <a href="javascript:void(0)" onclick="exportData()">匯出到本地</a>
+            <a href="javascript:void(0)" onclick="cloudSync('UPLOAD')">上傳到雲端</a>
+        </div>
+    </div>
+    
+    <input type="file" id="importInput" style="display:none" accept=".json,.gz" onchange="importData(event)">
+</div>
+
+
+    <div class="nav-group">
+        <button class="nav-btn" onclick="openModal('settingsModal')">設定</button>
+        <button class="nav-btn" onclick="openReportModal()">個人查詢</button>
+        <button class="nav-btn" onclick="openTotalListModal()">總清單</button>
+        <button class="nav-btn btn-primary" onclick="openAddModal()">新增任務</button>
+    </div>
+
+    <!-- 多任務入口（所有裝置皆可選 1/2/3/4 個任務） -->
+    <div id="multiTaskEntry" class="multi-task-entry">
+        <label class="multi-task-label" for="multiTaskSelect">同時處理</label>
+        <select id="multiTaskSelect" class="select-short-width" onchange="setMultiTaskCount(this.value)">
+            <option value="0">單選任務</option>
+            <option value="1">1個任務</option>
+            <option value="2">2個任務</option>
+            <option value="3">3個任務</option>
+            <option value="4">4個任務</option>
+            <option value="6">6個任務</option>
+        </select>
+        <select id="multiTaskAlignSelect" class="select-short-width" title="任務對齊方式" onchange="setMultiTaskAlign(this.value)">
+            <option value="top">置上</option>
+            <option value="center" selected>置中</option>
+            <option value="bottom">置下</option>
+        </select>
+    </div>
+</div>
+
+
+</header>
+
+<main id="assignmentContainer" class="main-layout"></main>
+<div id="paginationContainer" class="pagination-controls"></div>
+
+<!-- 多任務面板容器（多任務模式時顯示，取代卡片清單） -->
+<div id="multiTaskContainer" class="multi-task-container"></div>
+
+
+
+
+
+<div id="settingsModal" class="modal">
+    <div class="modal-content modal-full modal-fixed-70">
+        <div class="modal-header-btns">
+            <button class="nav-btn" onclick="closeModal('settingsModal')">取消</button>
+            <button class="btn-confirm" onclick="saveSettings()">確定儲存</button>
+        </div>
+        <div class="settings-title-row">
+            <h2 class="settings-title">系統設定</h2>
+            <button class="nav-btn btn-reset" onclick="resetSystem()">重置</button>
+        </div>
+        <div class="settings-grid-container scroll-box" style="grid-template-columns: 
+
+1.5fr 1.5fr 1fr 1fr;">
+            <div class="settings-column">
+                <div class="settings-row"><label>介面風格：<select id="themeSelect" 
+
+class="select-short-width"><option value="soft">柔和藍</option><option value="tech">科技
+
+黑</option><option value="girl">粉嫩色</option><option value="forest">森林綠
+
+</option><option value="ocean">海洋藍</option><option value="sunset">夕陽橘
+
+</option><option value="lavender">薰衣草</option><option value="minimal">極簡灰
+
+</option><option value="sakura">櫻花粉</option><option value="coffee">咖啡棕
+
+</option><option value="mint">薄荷綠</option><option value="lemon">檸檬黃
+
+</option><option value="grape">葡萄紫</option><option value="chocolate">巧克力
+
+</option><option value="midnight">午夜藍</option></select></label></div>
+                <div class="settings-row"><label>任務每列數：<select id="layoutSelect" 
+
+class="select-short-width"></select></label></div>
+                <div class="settings-row"><label>座號每行：<select 
+
+id="studentColsSelect" class="select-short-width"><option value="3">3 個</option><option 
+
+value="4">4 個</option><option value="5">5 個</option><option value="6">6 個
+
+</option><option value="7">7 個</option><option value="8">8 個</option><option 
+
+value="9">9 個</option><option value="10">10 個</option></select></label></div>
+                <div class="settings-row"><label>座號字體：<select 
+
+id="studentFontSizeSelect" class="select-short-width"></select></label></div>
+
+    <div class="settings-row">
+        <label>切換色數：
+            <select id="statusCountSelect" class="select-short-width"></select>
+        </label>
+    </div>
+
+    <div class="settings-row" id="multiTaskSplitRow"><label>左中右分欄：<input type="checkbox" id="multiTaskSplit" style="width:20px;height:20px;"></label></div>
+
+    <div class="settings-row" style="flex-direction: column; align-items: flex-start; gap: 8px;">
+        <label>自訂標籤名稱：</label>
+        <div id="statusLabelInputs" style="width: 100%; display: grid; gap: 5px;">
+            </div>
+    </div>
+
+
+</div>
+
+            <div class="settings-column">
+                <div class="settings-row"><label>自動加日期：<input type="checkbox" 
+
+id="autoDate" style="width:20px;height:20px;"></label></div>
+                <div class="settings-row"><label>任務標籤累加模式：<input 
+
+type="checkbox" id="appendModeSetting" style="width:20px;height:20px;"></label></div>
+                <div class="settings-row"><label>點座號視窗大小：<select id="sizeDetail" 
+
+class="select-short-width size-sel"></select></label></div>
+                <div class="settings-row"><label>個人任務視窗大小：<select 
+
+id="sizeReport" class="select-short-width size-sel"></select></label></div>
+                <div class="settings-row"><label>總清單視窗大小：<select id="sizeTotal" 
+
+class="select-short-width size-sel"></select></label></div>
+                <div class="settings-row"><label>任務排序：<select id="sortOrderSelect" 
+
+class="select-short-width"><option value="desc">新 → 舊</option><option value="asc">舊 
+
+→ 新</option></select></label></div>
+                <div class="settings-row"><label>預設日期：<select id="dateOffsetSelect" class="select-short-width"></select></label></div>
+                <div class="settings-row"><label>每頁任務數：<select id="pageSizeSelect" class="select-short-width">
+                    <option value="10">10 個</option>
+                    <option value="20">20 個</option>
+                    <option value="30">30 個</option>
+                    <option value="40">40 個</option>
+                    <option value="50">50 個</option>
+                    <option value="0">全部</option>
+                </select></label></div>
+                <div class="settings-row"><label>刪除過期任務：<select id="expiryDaysSelect" class="select-short-width">
+                    <option value="0">無</option>
+                    <option value="30">30 天</option>
+                    <option value="90">90 天</option>
+                    <option value="180">180 天</option>
+                    <option value="360">360 天</option>
+                </select></label></div>
+
+<div class="settings-row" style="flex-direction: column; align-items: flex-start; gap: 4px;">
+    <span>雲端備份管理 (支援 Upstash / Firebase。上傳時會自動排除您的金鑰資訊以保護隱私。 <a href="https://w1798.github.io/web/JsonCloudGuide" target="_blank">申請說明</a>)</span>
+    <label style="width:100%">資料庫 URL：
+        <input type="text" id="binId" style="width:90%" class="select-short-width" autocomplete="off" placeholder="Upstash: https://xxx.upstash.io / Firebase: https://xxx.firebaseio.com">
+    	<button onclick="resetBinField('binId')">重置</button>
+    </label>
+</div>
+<div class="settings-row">
+    <label style="width:100%">Key ID：
+        <input type="text" id="apiKey" style="width:90%" class="select-short-width" autocomplete="off" placeholder="Token / 自設 rules pwd">
+        <button onclick="resetBinField('apiKey')">重置</button>
+    </label>
+</div>
+
+                <div class="settings-row"><button class="btn-danger btn-small" 
+
+onclick="cleanFinishedAssignments()">🗑️ 清除已完成任務</button></div>
+            </div>
+
+
+
+<div class="settings-column">
+    <div style="display: flex; justify-content: flex-start; align-items: center; gap: 
+
+10px;">
+        <label>快速任務標籤：</label>
+        <a href="javascript:void(0)" onclick="resetQuickTasks()" style="font-size: 1rem; 
+
+color: var(--primary); text-decoration: none;">(重置)</a>
+    </div>
+    <textarea id="quickTasksConfig" class="input-triple" style="flex:1; margin-top:5px;"></textarea>
+</div>
+
+<div class="settings-column">
+    <div style="display: flex; justify-content: flex-start; align-items: center; gap: 
+
+10px;">
+        <label>全班座號或名稱：</label>
+        <a href="javascript:void(0)" onclick="resetStudentList()" style="font-size: 
+
+1rem; color: var(--primary); text-decoration: none;">(重置)</a>
+    </div>
+    <textarea id="studentListConfig" class="input-triple" style="flex:1; margin-top:5px;"></textarea>
+</div>
+
+
+
+
+        </div>
+    </div>
+</div>
+
+<div id="addAssignmentModal" class="modal">
+    <div class="modal-content" style="max-width: 500px;">
+        <div class="modal-header-btns">
+            <button class="nav-btn" onclick="closeModal('addAssignmentModal')">取消
+
+</button>
+            <button class="btn-confirm" onclick="addAssignment()">確定</button>
+        </div>
+        <h2 style="margin-top:10px;">新增任務名稱</h2>
+        <div id="dateQuickSelect" class="quick-select-tags" style="margin-bottom: 
+
+10px;"></div>
+        <input type="text" id="assignmentNameInput" class="large-input" placeholder="輸
+
+入或點選標籤">
+        <div class="quick-select-tags" id="quickTags"></div>
+    </div>
+</div>
+
+
+
+
+<div id="detailModal" class="modal">
+    <div class="modal-content modal-full dynamic-size" id="detailModalContent">
+        
+        <div class="detail-header-row">
+            <h2 id="detailTitle">任務名稱</h2>
+            
+            <button class="btn-danger" id="deleteBtn">刪除</button>
+            
+            <div id="statusLegend"></div>
+
+            <button class="btn-confirm" onclick="closeModal('detailModal')">完成</button>
+        </div>
+        
+        <div id="studentGrid" class="student-grid scroll-box"></div>
+    </div>
+</div>
+
+
+
+
+<div id="studentReportModal" class="modal">
+    <div class="modal-content modal-full dynamic-size" id="reportModalContent">
+        <div class="modal-header-btns"><button class="nav-btn" onclick="closeModal
+
+('studentReportModal')">關閉</button></div>
+        <div class="report-header-left">
+            <h2>個人任務查詢</h2>
+            <select id="reportStudentSelect" class="select-short" 
+
+onchange="generateStudentReport()"></select>
+        </div>
+        <div style="margin: 10px 0; padding: 10px; background: rgba(0,0,0,0.05); border-radius: 8px;">
+    查詢類型：
+    <select id="reportFilter" onchange="generateStudentReport()" style="padding:5px; border-radius:5px;">
+        <option value="undone">未完成 (未點選者)</option>
+        </select>
+</div>
+        <div id="reportResult" class="scroll-box"></div>
+    </div>
+</div>
+
+<div id="totalListModal" class="modal">
+    <div class="modal-content modal-full dynamic-size" id="totalModalContent">
+        <div class="modal-header-btns">
+            <button class="nav-btn" onclick="copyTotalList()">複製名單</button>
+            <button class="nav-btn" onclick="exportTotalListCSV()">匯出 CSV</button>
+            <button class="nav-btn" onclick="closeModal('totalListModal')">關閉</button>
+        </div>
+        <h2>總清點名單(點選任務名稱進行圈選)</h2>
+        <div id="totalListContent" class="scroll-box"></div>
+    </div>
+</div>
+
+<footer></footer>
+
+
+
+
+
+</body>
+</html>
