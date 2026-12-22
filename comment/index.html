@@ -1,0 +1,204 @@
+
+
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Puti-AI學生期末評語提示詞生成器 V8 加強版修改 by Charles Nextime</title>
+    <link rel="stylesheet" href="style.css?v=1.1">
+</head>
+<body>
+<div class="custom-actions">
+    <button id="exportTraits">匯出設定檔 (.json)</button>
+    <button id="importTraits">匯入設定檔 (.json)</button>
+    <button id="resetConfig" style="background-color: #ffeded; color: #d9534f;">重置系統設定 ↺</button>
+    <input type="file" id="traitFileInput" style="display: none;" accept=".json">
+</div>
+    <div class="container">
+        <h1>Puti-AI學生期末評語提示詞生成器 V8 加強版</h1>
+            <h1>★ 強力推薦：功能更強、操作更直觀的「<a href="https://w1798.github.io/web/evalprompt/" target="_blank">評語提詞架構師</a>』</h1>
+        <h2>貼切個別學生版(加強版功能：能編修類別、適性詞和提示詞，可存檔客制化)</h2>
+
+        <div class="input-section">
+            <div class="grade-select">
+                <label for="grade">年級:</label>
+                <select id="grade">
+                    <option value="">請選擇</option>
+                    <option value="1">1年級</option>
+                    <option value="2">2年級</option>
+                    <option value="3">3年級</option>
+                    <option value="4">4年級</option>
+                    <option value="5">5年級</option>
+                    <option value="6">6年級</option>
+                    <option value="7">7年級</option>
+                    <option value="8">8年級</option>
+                    <option value="9">9年級</option>
+                    <option value="10">10年級</option>
+                    <option value="11">11年級</option>
+                    <option value="12">12年級</option>
+                </select>
+            </div>
+
+            <div class="word-count">
+                <label for="wordCount">評語字數:</label>
+                <input type="number" id="wordCount" min="50" max="500" value="100">
+            </div>
+
+<div class="student-list">
+    <label for="studentNames">學生清單 (一行一名):</label>
+    <textarea id="studentNames" rows="5"></textarea>
+    <div class="action-row">
+        <button id="generateButtons">確定</button>
+        <span id="stepHint" style="display: none; color: #d9534f; font-weight: bold; margin-left: 10px;">
+            📢 1.點選學生 → 2.點選適性詞 (可多選) → 3.點選下方「生成提示詞」→ 4.複製貼上在 AI(如 ChatGPT、Gemini 等)生成評語
+        </span>
+    </div>
+</div>
+        </div>
+
+        <div id="studentButtons" class="student-buttons"></div>
+
+        <div class="traits-section">
+            <div class="trait-group ability">
+                <h3>資質與態度</h3>
+                <div class="buttons"></div>
+            </div>
+            <div class="trait-group personality">
+                <h3>個性與品德</h3>
+                <div class="buttons"></div>
+            </div>
+            <div class="trait-group social">
+                <h3>團體與人際</h3>
+                <div class="buttons"></div>
+            </div>
+            <div class="trait-group talent">
+                <h3>專長與才藝</h3>
+                <div class="buttons"></div>
+            </div>
+            <div class="trait-group custom">
+                <h3>自定義類別和適性詞</h3>
+                <div class="custom-input-section">
+                    <textarea id="customTraitInput" placeholder="1.輸入自定義特類別(五字)適性詞(四字以內)
+2.先輸入類別，再輸入該類別的適性詞，一行一行輸入
+3.該類別要增加適性詞，請先輸入類別後再輸入適性詞即可
+4.如：
+品學兼優型
+才德兼備
+勤學篤行
+堪為表率
+潛力待發型
+大器晚成
+韜光養晦
+伺機而動
+穩紮穩打
+" rows="20"></textarea>
+                    <div class="custom-buttons">
+                        <button id="addCustomTraits">批量新增</button>
+                        <button id="clearCustomTraits">清空所有</button>
+                    </div>
+                </div>
+                <div class="buttons"></div>
+            </div>
+        </div>
+<div class="trait-group custom">
+    <div class="category-header">
+        <h3>自定提示詞</h3>
+        <div class="template-setting">
+            <label>提示詞範本設定：</label>
+            <textarea id="promptTemplate" rows="2" style="width: 100%; margin-top: 5px;">請為{grade}年級的學生{name}，以正向、溫暖、鼓勵的語氣，根據學生特質{traits}，生成{wordCount}字的期末評語</textarea>
+            <small style="color: #666;">可用變數：{grade}、{name}、{traits}、{wordCount}</small>
+        </div>
+    </div>
+    </div>
+
+        <div class="action-buttons">
+            <button id="generate">生成提示詞</button>
+            <button id="copy">複製提示詞</button>
+            <button id="openAI">貼到AI生成</button>
+<button id="resetTemplate" type="button">🔄 重置範本</button>
+            <button id="reset">清除己生成的提示詞 ⚠️</button>
+        </div>
+
+        <div class="preview">
+            <h3>提示詞預覽</h3>
+            <div id="promptPreview"></div>
+        </div>
+
+        <footer>
+            <p>屏東縣後庄國小黃朝榮老師作品</p>
+	    <a href="https://nextime5.blogspot.com/" target="_blank">
+            <p>加強版修改 by Charles Nextime</p> 
+	    </a>
+<span id="busuanzi_container_page_pv">
+    本頁使用量 <span id="busuanzi_value_page_pv"></span> 次
+</span>
+</p>
+            <p>免費分享，歡迎擴散推廣</p>
+            <p>嚴禁商用與任何侵權、不尊重著作權的行為</p>
+            <p>更多 Puti-AI 教學工具 <a href="https://padlet.com/clongwh/puti_ai_tools" target="_blank">https://padlet.com/clongwh/puti_ai_tools</a></p>
+        </footer>
+    </div>
+    <script src="script.js"></script>
+<button id="scrollToTop" title="回到頂部">↑</button>
+
+
+<style>
+#busuanzi_container_page_pv {
+    color: #888;
+    font-size: 0.9rem;
+    margin-left: 15px; /* 與左邊文字隔開 */
+    border-left: 1px solid rgba(128, 128, 128, 0.5); /* 加一條細細的分隔線 */
+    padding-left: 15px;
+}
+
+#busuanzi_value_page_pv {
+    color: #00b894;
+    font-weight: bold;
+}
+</style>
+
+<script>
+(function() {
+    // 這樣無論是 /web/ 還是 /web 都會統一變成 /web 
+    const path = window.location.pathname.replace(/\/$/, ""); 
+    const TIME_KEY = `VERCOUNT_TIME_${path}`; // 每個分頁獨立計算冷卻時間
+    const VAL_KEY = `VERCOUNT_VAL_${path}`;   // 每個分頁獨立存儲 PV 數
+    
+    const COOL_DOWN = 30 * 60 * 1000; 
+    const now = Date.now();
+    const lastVisit = localStorage.getItem(TIME_KEY);
+    
+    // 計算剩餘秒數
+    const timeLeft = lastVisit ? Math.ceil((parseInt(lastVisit) + COOL_DOWN - now) / 1000) : 0;
+
+    if (timeLeft <= 0) {
+        console.log(`%c[Vercount]%c 路徑 ${path} 冷卻結束，更新數據...`, "color:#00b894;font-weight:bold", "color:inherit");
+        
+        const script = document.createElement('script');
+        script.src = "https://events.vercount.one/js";
+        script.defer = true;
+        
+        script.onload = () => {
+            setTimeout(() => {
+                const pvVal = document.getElementById('busuanzi_value_page_pv')?.innerText;
+                if (pvVal) {
+                    localStorage.setItem(VAL_KEY, pvVal);
+                    localStorage.setItem(TIME_KEY, now); // 成功抓到才更新時間
+                }
+            }, 1500);
+        };
+        document.head.appendChild(script);
+    } else {
+        const lastVal = localStorage.getItem(VAL_KEY) || "--";
+        console.log(`%c[Vercount]%c ${path} 冷卻中（剩 ${timeLeft} 秒）。顯示舊值：${lastVal}`, "color:#f1c40f;font-weight:bold", "color:inherit");
+
+        window.addEventListener('load', () => {
+            const pvSpan = document.getElementById('busuanzi_value_page_pv');
+            if (pvSpan) pvSpan.innerText = lastVal;
+        });
+    }
+})();
+</script>
+
+</body>
+</html>

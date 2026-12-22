@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>多功能文字處理器 by Charles Nextime</title>
+
+<script>
+    document.documentElement.style.visibility = 'hidden';
+    const APP_VER = "1.00c";
+</script>
+
+<script src="../loader_engine.js?ver=1.00d"></script>
+
+</head>
+<body>
+<div class="container">
+    <header>
+        <div class="top-bar">
+            <div class="brand">多功能文字處理器</div>
+            <div class="btn-group">
+                <button class="purple" onclick="dualProcess('join')">資1接資2</button>
+                <button class="purple" onclick="dualProcess('interleave')">資1插資2</button>
+                <button class="purple" onclick="dualProcess('compare')">資12比對</button>
+                <span class="divider">|</span>
+                <button class="green" onclick="process('trimSpace')">刪空格</button>
+                <button class="secondary" onclick="process('noEng')">刪英文</button>
+                <button class="secondary" onclick="process('noNum')">刪數字</button>
+                <button class="secondary" onclick="process('noSym')">刪符號</button>
+                <button class="secondary" onclick="process('noHTML')">刪HTML</button>
+                <span class="divider">|</span>
+                <button class="green" onclick="process('indent')">增縮排</button>
+                <button class="secondary" onclick="process('outdent')">減縮排</button>
+                <span class="divider">|</span>
+                <button class="secondary" onclick="process('findDup')">資1找重複</button>
+                <div class="break"></div>
+                <button class="green" onclick="process('noEmptyLine')">刪空行</button>
+                <button class="secondary" onclick="process('addEmptyLine')">加空行</button>
+                <span class="divider">|</span>
+                <button class="green" onclick="process('sort')">排序</button>
+                <button class="secondary" onclick="process('shuffle')">隨機排</button>
+                <span class="divider">|</span>
+                <button class="secondary" onclick="process('capitalize')">首字大寫</button>
+                <button class="secondary" onclick="process('upper')">全大寫</button>
+                <button class="secondary" onclick="process('lower')">全小寫</button>
+                <span class="divider">|</span>
+                <button class="purple" onclick="process('smartFormat')">JSON/CSS格式化</button>
+
+                <span class="divider">|</span>                       
+                <div class="tool-item" style="background: none; border: none; padding: 0;">
+                    <small style="color: #888; margin-right: 5px;">加入常用:</small>
+                    <button class="secondary" style="padding: 2px 6px; font-size: 12px; margin-right: 4px;" onclick="insertSym('\\t')">Tab</button>
+                    <button class="secondary" style="padding: 2px 6px; font-size: 12px;" onclick="insertSym('\\n')">換行</button>
+                </div>                 
+           
+            </div>
+        </div>
+        <div class="exec-zone">
+    
+            <div class="tool-item">以 <input type="text" id="joinChar" style="width:30px" placeholder=" "> 串接 <button onclick="process('join')">執行</button></div>
+            <div class="tool-item">以 <input type="text" id="splitChar" style="width:30px"> 分割 <button onclick="process('split')">執行</button></div>
+            <span class="divider">|</span>
+            <div class="tool-item">取代 <input type="text" id="regFind" style="width:40px" placeholder="找"> 換 <input type="text" id="regRep" style="width:40px"> <button onclick="process('regex')">執行</button></div>
+            <span class="divider">|</span>
+            <div class="tool-item">首加 <input type="text" id="prefix" style="width:40px"> 尾加 <input type="text" id="suffix" style="width:40px"> <button onclick="process('addEdge')">執行</button></div>
+            <span class="divider">|</span>
+            <div class="tool-item">刪除字元 <input type="text" id="delChar" style="width:40px"> <button onclick="process('delete')">執行</button></div>
+            <span class="divider">|</span>
+            <div class="tool-item">含有 <input type="text" id="filterText" style="width:50px"> <button onclick="process('keepLine')">保留行</button> <button onclick="process('delLine')">刪除行</button></div>
+            <span class="divider">|</span>
+            <div class="tool-item">
+                頭<select id="headCount"></select>
+                尾<select id="tailCount"></select>
+                <button onclick="process('sliceKeep')">保留</button> <button onclick="process('sliceDel')">刪除</button>
+            </div>
+            <span class="divider">|</span>
+            <div class="tool-item">編號 <select id="numPad"></select> <button onclick="process('autoNum')">執行</button></div>
+            <span class="divider">|</span>
+            <button class="secondary" style="background:#dc2626; margin-left: 10px;" onclick="resetTools()">重置參數</button>
+            <span class="divider">|</span>
+            <button class="red" onclick="undo()">⟲ 上一步</button>
+            <span class="divider">|</span>
+            <button class="secondary" id="themeBtn" onclick="toggleTheme()">☀️淺色模式</button>
+        </div>
+    </header>
+    <main>
+        <div class="box-25">
+            <div class="toolbar-top"><span>原始資料1 <small id="stat1"></small></span><div><button class="secondary" onclick="pasteTo('inputArea')">貼上</button> <button class="secondary m-left" onclick="clearArea('inputArea')">清空</button></div></div>
+            <textarea id="inputArea" placeholder="資料源1..."></textarea>
+        </div>
+        <div class="box-25">
+            <div class="toolbar-top"><span>原始資料2 <small id="stat2"></small></span><div><button class="secondary" onclick="pasteTo('inputArea2')">貼上</button> <button class="secondary m-left" onclick="clearArea('inputArea2')">清空</button></div></div>
+            <textarea id="inputArea2" placeholder="資料源2(用於左上資1資2功能)..."></textarea>
+        </div>
+        <div class="box-50">
+            <div class="toolbar-top"><span>處理結果 <small id="statOut"></small></span>
+                <div>
+                    <button class="green" onclick="copyOut()">複製</button> 
+                    <button class="green m-left" onclick="downloadTxt()">下載</button>
+                    <button class="secondary m-left" onclick="clearArea('outputArea')">清空</button>
+                    <button id="fullBtn" class="secondary m-left" onclick="toggleFullScreen()">⛶ 全屏</button>
+                    <button class="secondary m-left" onclick="scrollArea('outputArea', 'top')">▲頂</button>
+                    <button class="secondary" onclick="scrollArea('outputArea', 'bottom')">▼底</button>
+                </div>
+            </div>
+            <textarea id="outputArea" placeholder="處理結果將顯示在此..."></textarea>
+        </div>
+    </main>
+    <footer></footer>
+</div>
+
+
+    
+</body>
+</html>

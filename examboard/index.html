@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>數位考場看板 by Charles Nextime</title>
+
+<script>
+    document.documentElement.style.visibility = 'hidden';
+    const APP_VER = "1.00c";
+</script>
+
+<script src="../loader_engine.js?ver=1.00d"></script>
+
+</head>
+<body class="theme-default">
+
+<div class="app-container">
+    <div class="panel-left">
+        <div class="panel-left-header">
+            <div class="header-main">
+                <div class="title-group">
+                    <h1 class="title">評量科目</h1>
+                    <div class="stats">全班 <span id="totalCount">25</span> 人 / 缺考 <span id="absentCount">0</span> 人</div>
+                </div>
+                <div class="nav-tools">
+                    <button class="btn-sm" onclick="exportData()">💾 匯出</button>
+                    <button class="btn-sm" onclick="document.getElementById('importFile').click()">📂 匯入</button>
+                    <button class="btn-sm" onclick="toggleModal(true)">⚙️ 設定</button>
+                    <input type="file" id="importFile" hidden accept=".json" onchange="importData(this)">
+                </div>
+            </div>
+        </div>
+        <div class="schedule-scroll-area">
+            <div id="scheduleList"></div>
+            <button onclick="addSession()" class="add-session-btn">+ 新增下一節評量</button>
+        </div>
+        <div class="author-info">
+<footer></footer>
+        </div>
+    </div>
+
+    <div class="panel-right">
+        <div class="clock-section" id="clockSection">
+            <button onclick="toggleReminders()" class="toggle-reminders-btn" id="toggleIcon">🔽</button>
+            <div class="time-display" id="timeDisplay">00:00:00</div>
+        </div>
+        <div class="reminder-section" id="reminderSection">
+            <div class="reminder-title">評量注意事項</div>
+            <div class="reminder-text" id="reminderText">載入中...</div>
+        </div>
+    </div>
+</div>
+
+<div id="settingsModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <div style="display: flex; align-items: center; gap: 16px;">
+                <h2 style="margin: 0;">數位考場看板 - 評量詳細設定</h2>
+                <button onclick="resetAll()" style="color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.3); background: rgba(239, 68, 68, 0.1); padding: 5px 12px; font-size: 0.9rem; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 4px;">🔄 重置</button>
+            </div>
+            <div style="display: flex; gap: 10px;">
+                <button onclick="toggleModal(false)" class="btn-modal-cancel">取消</button>
+                <button onclick="saveSettingsFromModal()" class="btn-modal-save">確定</button>
+            </div>
+        </div>
+        <div class="modal-body">
+            <div class="modal-sidebar">
+                <div class="sidebar-section">
+                    <h3 class="section-title" style="color: var(--primary);">風格與出席人數</h3>
+                    
+                    <div class="inline-group">
+                        <label>介面風格</label>
+                        <select id="inputTheme" class="short-select-theme" onchange="applyTheme(this.value)">
+                            <option value="default">預設藍色</option>
+                            <option value="emerald">翡翠綠</option>
+                            <option value="rose">玫瑰紅</option>
+                            <option value="amber">琥珀橙</option>
+                            <option value="violet">薰衣草紫</option>
+                            <option value="cyan">青空藍</option>
+                            <option value="orange">活力橘</option>
+                            <option value="fuchsia">洋紅粉</option>
+                            <option value="indigo">靛青藍</option>
+                            <option value="teal">水鴨綠</option>
+                            <option value="slate">石板灰</option>
+                            <option value="pink">櫻花粉</option>
+                            <option value="lime">萊姆綠</option>
+                            <option value="brown">深咖褐</option>
+                            <option value="dark">極致深黑</option>
+                            <option value="royal">皇家金藍</option>
+                        </select>
+                    </div>
+
+                    <div class="inline-group">
+                        <label>時間字體大小</label>
+                        <select id="inputTimeFontSize" class="short-select-theme">
+                            <option value="small">小</option>
+                            <option value="medium">中</option>
+                            <option value="large">大</option>
+                            <option value="xlarge">特大</option>
+                        </select>
+                    </div>
+
+                    <div class="inline-group">
+                        <label>卡片字體大小</label>
+                        <select id="inputCardFontSize" class="short-select-theme">
+                            <option value="small">小</option>
+                            <option value="medium">中</option>
+                            <option value="large">大</option>
+                            <option value="xlarge">特大</option>
+                        </select>
+                    </div>
+
+                    <div class="inline-group">
+                        <label style="cursor:pointer;"><input type="checkbox" id="inputSwapPanels"> 左右版面互換</label>
+                    </div>
+
+                    <div class="attendance-inline-row">
+                        <label>全班</label>
+                        <select id="inputTotal" class="tiny-select"></select>
+                        <label>缺考</label>
+                        <select id="inputAbsent" class="tiny-select"></select>
+                    </div>
+                </div>
+
+                <hr class="modal-divider">
+                
+                <div class="sidebar-section">
+                    <h3 class="section-title" style="color: var(--primary);">科目和個別試場人數</h3>
+                    <div id="modalSubjectList" class="compact-list"></div>
+                    <button onclick="addNewSubjectOption()" class="btn-add-subject">+ 增加預設科目</button>
+                </div>
+            </div>
+
+            <div class="setting-section">
+                <h3 class="section-title" style="color: var(--red);">考試中提醒</h3>
+                <textarea id="examReminders"></textarea>
+            </div>
+            <div class="setting-section">
+                <h3 class="section-title" style="color: var(--green);">下課中提醒</h3>
+                <textarea id="breakReminders"></textarea>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+
+</body>
+</html>

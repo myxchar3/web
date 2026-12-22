@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>網頁程式集</title>
+    <link rel="icon" type="image/png" href="nextime.png">
+    <link rel="apple-touch-icon" href="nextime.png">
+    
+<script>
+    document.documentElement.style.visibility = 'hidden';
+    const APP_VER = "1.01e";
+    const APP_ROOT = 1;
+</script>
+
+<script src="loader_engine.js?ver=1.01e"></script>
+
+</head>
+<body>
+
+    <aside class="sidebar">
+        <div id="nav-group" class="nav-group">
+            <!-- 由 script.js 動態生成分類項目 -->
+        </div>
+    </aside>
+
+    <main class="main-container">
+        <header>
+            <a href="https://nextime5.blogspot.com" target="_blank" class="main-title">Charles Nextime 網頁程式集</a>
+            <div class="toolbar">
+                <button class="view-btn" onclick="scrollToComments()" style="border-color: #00b894; color: #fff894;">留言</button>
+                <button id="btn-detail" class="view-btn" onclick="changeView('detail', this)">詳細</button>
+                <button id="btn-simple" class="view-btn active" onclick="changeView('simple', this)">精簡</button>
+                <button class="view-btn" onclick="resetAllData()" style="border-color: #ff7675; color: #ffbcbc;">重置</button>
+            </div>
+        </header>
+        <div id="link-container" class="simple-view"></div>
+        <div id="comment-area" class="giscus-container" style="margin-top: 50px; border-top: 1px solid rgba(255,255,255,0.2); padding-top: 30px; padding-bottom: 150px; padding-left: 20px; padding-right: 20px;">
+            <div class="giscus"></div>
+        </div>
+        
+        <script src="https://giscus.app/client.js"
+            data-repo="w1798/my-comments"
+            data-repo-id="R_kgDORJxfpw"
+            data-category="General"
+            data-category-id="DIC_kwDORJxfp84C18p5"
+            data-mapping="url"
+            data-strict="0"
+            data-reactions-enabled="1"
+            data-emit-metadata="0"
+            data-input-position="top"
+            data-theme="preferred_color_scheme"
+            data-lang="zh-TW"
+            crossorigin="anonymous"
+            async>
+        </script>
+    </main>
+
+    <footer class="footer-mini"></footer>
+
+    <button id="backToTop" onclick="scrollToTop()" title="回到頂端">
+        <svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="18 15 12 9 6 15"></polyline>
+        </svg>
+    </button>
+
+</body>
+</html>

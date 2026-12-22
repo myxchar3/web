@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>Vercount 數據儀表板 by Charles Nextime</title>
+
+<script>
+    document.documentElement.style.visibility = 'hidden';
+    const APP_VER = "1.00c";
+</script>
+
+<script src="../loader_engine.js?ver=1.00d"></script>
+
+    <style>
+        :root { --primary: #4834d4; --success: #00b894; --info: #0984e3; --danger: #ff7675; --gray: #95a5a6; --dark: #2d3436; }
+        body { font-family: -apple-system, system-ui, sans-serif; background: #f0f2f5; color: var(--dark); margin: 0; padding: 0; }
+        .top-bar { position: sticky; top: 0; z-index: 1000; background: #f0f2f5; padding: 15px 2.5% 5px 2.5%; }
+        .container-header { background: white; padding: 20px 25px; border-radius: 16px 16px 0 0; box-shadow: 0 4px 15px rgba(0,0,0,0.05); max-width: 95%; margin: 0 auto; }
+        .header { display: flex; justify-content: space-between; align-items: center; }
+        .main-content { padding: 0 2.5%; max-width: 95%; margin: 0 auto; }
+        .table-wrapper { background: white; border-radius: 0 0 16px 16px; box-shadow: 0 10px 20px rgba(0,0,0,0.08); margin-bottom: 30px; }
+        table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
+        thead th { position: sticky; top: 102px; z-index: 900; background: #f8f9fa; font-size: 1rem; font-weight: 800; color: #2d3436; padding: 18px 15px; border-bottom: 3px solid #eee; text-align: left; }
+        td { padding: 16px 15px; border-bottom: 1px solid #f1f2f6; word-break: break-all; vertical-align: middle; }
+        .project-name { font-weight: 800; color: var(--primary); font-size: 1.1rem; }
+        .project-url { font-size: 0.8rem; color: #999; margin-top: 3px; }
+        .num-main { font-family: monospace; font-weight: 800; color: var(--success); font-size: 1.25rem; }
+        .num-sub { font-size: 0.85rem; color: #95a5a6; margin-left: 5px; font-weight: normal; }
+        .btn { border: none; padding: 10px 18px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.85rem; transition: 0.2s; color: white; display: inline-flex; align-items: center; gap: 5px; }
+        .btn-config { background: var(--dark); }
+        .btn-sync { background: var(--success); }
+        .btn-export { background: #636e72; }
+        .btn-import { background: var(--info); }
+        .btn-danger { background: var(--danger); }
+        .btn-reset { background: #ff7675; padding: 4px 8px; font-size: 0.7rem; margin-left: 8px; }
+        #settings-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 2000; backdrop-filter: blur(5px); }
+        .settings-card { background: white; width: 90%; max-width: 900px; margin: 3vh auto; border-radius: 16px; max-height: 85vh; display: flex; flex-direction: column; overflow: hidden; }
+        .settings-body { padding: 20px 25px; overflow-y: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .form-control { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; }
+        textarea.form-control { height: 350px; font-size: 1.15rem; line-height: 1.6; font-family: monospace; }
+        .footer { text-align: center; padding: 40px 20px; font-size: 0.9rem; color: #7f8c8d; }
+        .badge { padding: 4px 10px; border-radius: 6px; font-size: 0.85rem; font-weight: bold; }
+        .trend-box { width: 100%; height: 55px; }
+        #busuanzi_container_page_pv { color: #888; font-size: 0.9rem; margin-left: 15px; border-left: 1px solid #ccc; padding-left: 15px; }
+    </style>
+</head>
+<body>
+
+<div class="top-bar">
+    <div class="container-header">
+        <div class="header">
+            <div>
+                <h1 style="margin:0; font-size: 1.6rem;">📊 Vercount 數據儀表板</h1>
+                <div id="status-bar" style="margin-top:5px; font-size:0.9rem; color:var(--gray);">初始化中...</div>
+            </div>
+            <div style="display: flex; gap: 8px;">
+                <button class="btn btn-danger" onclick="fullSystemReset()">🗑️ 全域重置</button>
+                <button class="btn btn-export" onclick="exportData()">📤 匯出備份</button>
+                <div class="dropdown" style="display:inline-block;">
+                    <button class="btn btn-import" onclick="handleLoadAction()">📥 讀取資料</button>
+                </div>
+                <button class="btn btn-sync" onclick="handleManualRefresh()">⚡ 立即更新</button>
+                <button class="btn btn-config" onclick="toggleSettings(true)">⚙️ 系統設定</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="main-content">
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 35%;">專案路徑 (點擊開啟)</th>
+                    <th style="width: 15%;">即時 PV (對比)</th>
+                    <th style="width: 15%; text-align:right;">全站 PV (對比)</th>
+                    <th style="width: 15%; text-align:right;">全站 UV (對比)</th>
+                    <th style="width: 20%; text-align:center;" id="trend-th">14日趨勢</th>
+                </tr>
+            </thead>
+            <tbody id="stats-body"></tbody>
+        </table>
+    </div>
+</div>
+
+<div class="footer">
+<footer></footer>
+</div>
+
+<div id="settings-overlay">
+    <div class="settings-card">
+        <div style="padding:15px 25px; border-bottom:1px solid #eee;"><h2>⚙️ 系統進階配置</h2></div>
+        <div class="settings-body">
+            <div>
+                <label style="font-weight:700; display:block; margin-bottom:8px;">監控網址清單 <button class="btn btn-reset" onclick="resetField('set-urls')">重置</button></label>
+                <textarea id="set-urls" class="form-control" placeholder="每行輸入一個網址..."></textarea>
+            </div>
+            <div>
+                <p> 雲端備份管理 (支援 Upstash / Firebase。上傳時會自動排除您的金鑰資訊以保護隱私。 <a href="https://w1798.github.io/web/JsonCloudGuide" target="_blank">申請說明</a>)</p>
+                <div style="margin-bottom:15px;">
+                     資料庫 URL： <input type="text" id="set-bin-id" class="form-control" style="width:250px" placeholder="Upstash: https://xxx.upstash.io / Firebase: https://xxx.firebaseio.com"><button class="btn btn-reset" onclick="resetField('set-bin-id')">重置</button>
+                </div>
+                <div style="margin-bottom:15px;">                    
+                    Key ID： <input type="text" id="set-api-key" class="form-control" style="width:250px" placeholder="Token / 自設 rules pwd">
+                    <button class="btn btn-reset" onclick="resetField('set-api-key')">重置</button>
+                </div>
+                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                    <div><label>雲端緩衝 (分)</label><input type="number" id="set-cloud-cd" style="width:60px" class="form-control"></div>
+                    <div><label>PV 抓取緩衝 (分)</label><input type="number" id="set-pv-cd" style="width:60px" class="form-control"></div>
+                </div>
+                <div style="margin-top:15px;">
+                    <label style="font-weight:600;">📅 保存日期 (趨勢顯示天數)</label>
+                    <select id="set-log-days" class="form-control" style="margin-top:6px;">
+                        <option value="3">3 天</option>
+                        <option value="7">7 天</option>
+                        <option value="14">14 天（預設）</option>
+                        <option value="21">21 天</option>
+                        <option value="30">30 天</option>
+                        <option value="60">60 天</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+        <div style="padding:15px 25px; border-top:1px solid #eee; text-align:right;">
+            <button class="btn" style="background:#eee; color:#333;" onclick="toggleSettings(false)">取消</button>
+            <button class="btn btn-sync" onclick="saveSettings()">💾 儲存並同步</button>
+        </div>
+    </div>
+</div>
+
+<input type="file" id="import-file" style="display:none;" accept=".json,.gz" onchange="importData(event)">
+
+<script>
+
+ 
+     // 預設範本：未來新增參數只需改這裡
+    const DEFAULT_SETTINGS = {
+        binId: '',
+        apiKey: '',
+        urls: [],
+        cloudCD: 60,
+        pvCD: 60,
+        logDays: 14,         // 保存日期（趨勢天數），預設 14 天
+        theme: 'light',      // 假設未來新增的參數
+        autoRefresh: true    // 假設未來新增的參數
+    };
+
+    // --- Gzip 壓縮/解壓工具 ---
+    const compressJSON = async (obj, indent = 0) => {
+        const str = indent ? JSON.stringify(obj, null, indent) : JSON.stringify(obj);
+        const stream = new Blob([str]).stream().pipeThrough(new CompressionStream('gzip'));
+        const buf = await new Response(stream).arrayBuffer();
+        return btoa(String.fromCharCode(...new Uint8Array(buf)));
+    };
+
+    const decompressJSON = async (base64) => {
+        let cleanBase64 = String(base64).trim();
+        if (cleanBase64.startsWith('"') && cleanBase64.endsWith('"')) {
+            cleanBase64 = cleanBase64.slice(1, -1);
+        }
+        const bin = atob(cleanBase64);
+        const buf = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+        const stream = new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'));
+        return await new Response(stream).json();
+    };
+
+    const decompressBinary = async (arrayBuffer) => {
+        const stream = new Blob([arrayBuffer]).stream().pipeThrough(new DecompressionStream('gzip'));
+        const text = await new Response(stream).text();
+        return JSON.parse(text);
+    };
+
+    const DEFAULT_DATA = {
+        settings: DEFAULT_SETTINGS,
+        stats: {}
+    };
+   
+    const STORAGE_KEY = 'CHARLES_SETTINGS_V1';
+    const DATA_KEY = 'CHARLES_STATS_V1';
+    const PENDING_KEY = 'PUSH_PENDING';
+    
+    let appData = { 
+        settings: { ...DEFAULT_SETTINGS }, 
+        stats: {} 
+    };
+
+
+    async function init() {
+        const savedSett = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+        const savedStats = JSON.parse(localStorage.getItem(DATA_KEY) || '{}');
+        
+        appData.settings = mergeDeep(DEFAULT_SETTINGS, savedSett);
+        appData.stats = savedStats;
+
+        const lastCloud = localStorage.getItem('LAST_CLOUD_LOAD');
+        const isPushPending = localStorage.getItem(PENDING_KEY) === 'true'; // 這行是關鍵
+        let isUrlEmpty = !appData.settings.urls || appData.settings.urls.length === 0;
+
+        if (appData.settings.binId && appData.settings.apiKey) {
+            if (isPushPending && !isUrlEmpty) {
+                console.log("[VercountDash] 偵測到「儲存並同步」，以本地端資料為主更新雲端...");
+                updateStatusUI('cache'); 
+            } else {
+                // 如果網址為空，或者超過了雲端緩衝時間，則下載資料
+                const cloudCD = appData.settings.cloudCD || 60;
+                if (isUrlEmpty || !lastCloud || (Date.now() - lastCloud > cloudCD * 60000)) {
+                    console.log("[VercountDash] 網頁載入，從雲端下載最新資料...");
+                    await loadFromCloud();
+                    
+                    // 重新判斷網址是否為空（可能從雲端抓下來了）
+                    isUrlEmpty = !appData.settings.urls || appData.settings.urls.length === 0;
+                } else {
+                    console.log("[VercountDash] 未達雲端下載緩衝時間，使用本地緩存資料...");
+                    updateStatusUI('online');
+                }
+            }
+        } else {
+            updateStatusUI('offline');
+        }
+        
+        renderUI();
+        
+        // 如果是 Pending 狀態或是時間到了，執行更新並推送到雲端
+        if (!isUrlEmpty) {
+            const lastSync = localStorage.getItem('LAST_SYNC_TIME');
+            if (isPushPending || !lastSync || (appData.settings.pvCD === 0) || (Date.now() - lastSync > appData.settings.pvCD * 60000)) {
+                console.log("[VercountDash] 開始抓取最新 PV 與準備更新雲端...");
+                await refreshPV(isPushPending); // 執行完後 refreshPV 內部應清除 PENDING_KEY
+                localStorage.removeItem(PENDING_KEY); // 強制清除確保下次恢復正常雲端讀取
+            }
+        }
+    }
+
+    function mergeDeep(target, source) {
+        if (!source) return target;
+        
+        const output = { ...target };
+        Object.keys(target).forEach(key => {
+            if (source.hasOwnProperty(key)) {
+                // 如果是物件且不是陣列，遞迴合併
+                if (typeof target[key] === 'object' && target[key] !== null && !Array.isArray(target[key])) {
+                    output[key] = mergeDeep(target[key], source[key]);
+                } else {
+                    output[key] = source[key];
+                }
+            }
+        });
+        return output;
+    }
+
+    // 支援 Upstash 與 Firebase 的通用雲端下載
+    async function loadFromCloud() {
+        console.log("[VercountDash] 開始執行雲端下載流程...");
+        const { binId, apiKey } = appData.settings;
+        if (!binId || !apiKey) return false;
+
+        const isFirebase = binId.includes('firebaseio.com');
+        const isUpstash = binId.includes('upstash.io');
+        const storageKey = 'vercount_v1';
+
+        try {
+            updateStatusUI('syncing');
+            let cloudRecord = null;
+            let res;
+
+            if (isFirebase) {
+                const baseUrl = binId.replace(/\/$/, "");
+                const url = `${baseUrl}/${apiKey}/${storageKey}.json`;
+                res = await fetch(url);
+                if (res.ok) {
+                    const json = await res.json();
+                    if (json && json.d) cloudRecord = await decompressJSON(json.d);
+                }
+            } else if (isUpstash) {
+                const baseUrl = binId.replace(/\/$/, '').replace(/\/set\/.*$/, '').replace(/\/get\/.*$/, '');
+                res = await fetch(`${baseUrl}/get/${storageKey}`, { headers: { 'Authorization': `Bearer ${apiKey}` } });
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data.result) {
+                        let raw = data.result;
+                        // 有時 Upstash 會傳回字串，有時是物件。嘗試統一處理
+                        if (typeof raw === 'string') {
+                            try {
+                                raw = JSON.parse(raw);
+                            } catch(e) { } // 若不是合法 JSON，就維持原字串（可能就是 base64）
+                        }
+                        
+                        if (typeof raw === 'object' && raw !== null && raw.d) {
+                            cloudRecord = await decompressJSON(raw.d);
+                        } else if (typeof raw === 'string') {
+                            cloudRecord = await decompressJSON(raw);
+                        } else {
+                            cloudRecord = raw;
+                        }
+                    }
+                }
+            }
+
+            if (cloudRecord) {
+                console.log("[VercountDash] 成功取得並解析雲端數據，正在同步至本地...");
+                if (typeof cloudRecord === 'object' && cloudRecord !== null) {
+                    const { binId: currentBin, apiKey: currentKey } = appData.settings; 
+                    appData.stats = cloudRecord.stats || {};
+                    appData.settings = mergeDeep(DEFAULT_SETTINGS, cloudRecord.settings || {});
+                    appData.settings.binId = currentBin;
+                    appData.settings.apiKey = currentKey;
+                    localStorage.setItem(DATA_KEY, JSON.stringify(appData.stats));
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(appData.settings));
+                    localStorage.setItem('LAST_CLOUD_LOAD', Date.now());
+                }
+                updateStatusUI('online');
+                return true;
+            }
+        } catch (e) {
+            console.error("[VercountDash] 雲端讀取失敗:", e);
+        }
+        updateStatusUI('offline');
+        return false;
+    }
+
+    // 立即更新與下載整合
+    async function handleManualRefresh() {
+        console.log("[VercountDash] 啟動強制要求：先下載後上傳");
+        if (appData.settings.binId && appData.settings.apiKey) {
+            await loadFromCloud();
+        }
+        await refreshPV(true);
+    }
+
+    // 支援 Upstash 與 Firebase 的通用雲端上傳
+    async function refreshPV(isManualUpload = false) {
+        if (!appData.settings.urls || appData.settings.urls.length === 0) return;
+        const todayStr = new Date().toLocaleDateString('zh-TW');
+        const { binId, apiKey } = appData.settings;
+
+        try {
+            if(isManualUpload) updateStatusUI('syncing');
+            
+            // 1. 抓取每個網址的最新數據
+            for (const url of appData.settings.urls) {
+                try {
+                    const res = await fetch(`https://events.vercount.one/log?url=${encodeURIComponent(url)}`);
+                    const d = await res.json();
+                    const entry = { time: new Date().toLocaleString('zh-TW'), pv: d.page_pv, site_pv: d.site_pv, uv: d.site_uv };
+                    
+                    if (!appData.stats[url]) appData.stats[url] = [];
+                    const logs = appData.stats[url];
+                    
+                    // 同一天更新最後一筆，不同天則新增
+                    if (logs.length > 0 && logs[logs.length-1].time.split(' ')[0] === todayStr) {
+                        logs[logs.length-1] = entry;
+                    } else {
+                        logs.push(entry);
+                        const maxDays = appData.settings.logDays || 14;
+                        if (logs.length > maxDays) logs.shift();
+                    }
+                } catch (e) {}
+            }
+            
+            localStorage.setItem(DATA_KEY, JSON.stringify(appData.stats));
+            localStorage.setItem('LAST_SYNC_TIME', Date.now());
+
+            // 2. 推送到雲端（gzip 壓縮後上傳，不含金鑰）
+            if (binId && apiKey) {
+                console.log("[VercountDash] 準備推送數據至雲端...");
+                const isFirebase = binId.includes('firebaseio.com');
+                const isUpstash = binId.includes('upstash.io');
+                const storageKey = 'vercount_v1';
+                
+                // 排除金鑰資訊
+                const uploadData = JSON.parse(JSON.stringify({ settings: appData.settings, stats: appData.stats }));
+                delete uploadData.settings.binId;
+                delete uploadData.settings.apiKey;
+                
+                console.log("[VercountDash] 進行 Gzip 資料壓縮...");
+                const compressed = await compressJSON(uploadData);
+
+                let res;
+                if (isFirebase) {
+                    const baseUrl = binId.replace(/\/$/, "");
+                    const url = `${baseUrl}/${apiKey}/${storageKey}.json`;
+                    res = await fetch(url, { method: 'PUT', body: JSON.stringify({ d: compressed }) });
+                } else if (isUpstash) {
+                    const baseUrl = binId.replace(/\/$/, '').replace(/\/set\/.*$/, '').replace(/\/get\/.*$/, '');
+                    res = await fetch(`${baseUrl}/set/${storageKey}`, {
+                        method: 'POST',
+                        headers: { 'Authorization': `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+                        body: JSON.stringify(compressed)
+                    });
+                }
+                
+                if (res && res.ok) {
+                    console.log("[VercountDash] 雲端資料更新成功！");
+                    updateStatusUI('online');
+                } else {
+                    console.error("[VercountDash] 雲端更新失敗!");
+                    if (res) console.error(await res.text());
+                }
+            }
+        } catch (e) {
+            console.error("[VercountDash] 同步出錯:", e);
+        } finally {
+            renderUI();
+        }
+    }
+
+    // 匯出資料為 .json.gz (包含讀取優化的縮進)
+    async function exportData() {
+        const toSave = { stats: appData.stats, settings: { ...appData.settings } };
+        delete toSave.settings.binId;
+        delete toSave.settings.apiKey;
+        
+        // 使用 2 格縮進以符合「容易閱讀」的要求
+        const compressed = await compressJSON(toSave, 2);
+        const raw = atob(compressed);
+        const bytes = new Uint8Array(raw.length);
+        for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+        const blob = new Blob([bytes], {type: 'application/gzip'});
+        
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `VercountDash_Backup_${new Date().toISOString().split('T')[0]}.json.gz`;
+        a.click();
+    }
+
+    async function importData(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+        
+        const isGz = file.name.endsWith('.gz');
+        const reader = new FileReader();
+
+        const processImport = (imported) => {
+            if (imported && imported.stats) {
+                const { binId, apiKey } = appData.settings;
+                appData.stats = imported.stats;
+                appData.settings = mergeDeep(DEFAULT_SETTINGS, imported.settings || {});
+                appData.settings.binId = binId;
+                appData.settings.apiKey = apiKey;
+                localStorage.setItem(DATA_KEY, JSON.stringify(appData.stats));
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appData.settings));
+                alert("✅ 匯入成功！");
+                location.reload();
+            } else {
+                alert("❌ 資料格式不正確");
+            }
+        };
+
+        if (isGz) {
+            reader.onload = async (evt) => {
+                try {
+                    const imported = await decompressBinary(evt.target.result);
+                    processImport(imported);
+                } catch(err) { alert("❌ 解壓縮失敗"); }
+            };
+            reader.readAsArrayBuffer(file);
+        } else {
+            reader.onload = (evt) => {
+                try {
+                    processImport(JSON.parse(evt.target.result));
+                } catch(err) { alert("❌ JSON 解析失敗"); }
+            };
+            reader.readAsText(file);
+        }
+    }
+
+    function handleLoadAction() {
+        if (!appData.settings.binId || !appData.settings.apiKey) {
+            document.getElementById('import-file').click();
+        } else {
+            if(confirm("📲 是否從雲端下載並同步？\n按下取消則執行『本地匯入』。")) {
+                loadFromCloud().then(res => { if(res) location.reload(); });
+            } else {
+                document.getElementById('import-file').click();
+            }
+        }
+    }
+    
+    // --- 其餘輔助函數保持不變 ---
+    function renderUI() {
+        const tbody = document.getElementById('stats-body');
+        tbody.innerHTML = "";
+        // 更新趨勢欄標題為目前設定的天數
+        const trendTh = document.getElementById('trend-th');
+        if (trendTh) trendTh.textContent = `${appData.settings.logDays || 14}日趨勢`;
+        if (!appData.settings.urls) return;
+        appData.settings.urls.forEach((url, i) => {
+            const logs = appData.stats[url] || [];
+            const curr = logs[logs.length - 1] || {pv:0, site_pv:0, uv:0};
+            const prev = logs.length > 1 ? logs[logs.length - 2] : {pv:0, site_pv:0, uv:0};
+            
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td><a href="${url}" target="_blank" class="url-link" style="text-decoration:none;"><div class="project-name">${url.split('/').filter(p=>p).pop() || url}</div><div class="project-url">${url}</div></a></td>
+                <td><span class="num-main">${curr.pv}</span><span class="num-sub">(原${prev.pv})</span></td>
+                <td style="text-align:right;"><span class="num-main" style="color:var(--info)">${curr.site_pv}</span><span class="num-sub">(原${prev.site_pv})</span></td>
+                <td style="text-align:right;"><span class="num-main" style="color:#6c5ce7">${curr.uv}</span><span class="num-sub">(原${prev.uv})</span></td>
+                <td><div class="trend-box"><canvas id="chart-${i}"></canvas></div></td>
+            `;
+            tbody.appendChild(tr);
+            drawChart(`chart-${i}`, logs);
+        });
+    }
+
+    function drawChart(id, logs) {
+        const el = document.getElementById(id);
+        if(!el) return;
+        new Chart(el.getContext('2d'), {
+            type: 'line',
+            data: { labels: logs.map(l => l.time), datasets: [{ data: logs.map(l => l.pv), borderColor: '#4834d4', borderWidth: 2, pointRadius: 0, tension: 0.3 }] },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: false }, scales: { x: { display: false }, y: { display: false } } }
+        });
+    }
+
+    function updateStatusUI(mode) {
+        const statusEl = document.getElementById('status-bar');
+        const map = {
+            'offline': { bg: '#ff7675', text: '尚未設定/離線' },
+            'cache': { bg: '#0984e3', text: '緩衝讀取中' },
+            'online': { bg: '#065f46', text: '同步完成' },
+            'syncing': { bg: '#f1c40f', text: '雲端同步中...' }
+        };
+        const s = map[mode] || map.offline;
+        statusEl.innerHTML = `模式：<span class="badge" style="background:${s.bg}; color:white">${s.text}</span>`;
+    }
+
+    function toggleSettings(show) {
+        if (show) {
+            document.getElementById('set-urls').value = (appData.settings.urls || []).join('\n');
+            document.getElementById('set-bin-id').value = appData.settings.binId || '';
+            document.getElementById('set-api-key').value = appData.settings.apiKey || '';
+            document.getElementById('set-cloud-cd').value = appData.settings.cloudCD;
+            document.getElementById('set-pv-cd').value = appData.settings.pvCD;
+            document.getElementById('set-log-days').value = String(appData.settings.logDays || 14);
+            document.getElementById('settings-overlay').style.display = 'block';
+        } else document.getElementById('settings-overlay').style.display = 'none';
+    }
+
+    function saveSettings() {
+        // 拿目前的 settings 當基底，只更新 UI 有變動的欄位
+        const s = {
+            ...appData.settings, 
+            urls: document.getElementById('set-urls').value.split('\n').map(u => u.trim()).filter(u => u),
+            binId: document.getElementById('set-bin-id').value.trim(),
+            apiKey: document.getElementById('set-api-key').value.trim(),
+            cloudCD: parseInt(document.getElementById('set-cloud-cd').value) || 0,
+            pvCD: parseInt(document.getElementById('set-pv-cd').value) || 0,
+            logDays: parseInt(document.getElementById('set-log-days').value) || 14
+        };
+        
+        if (s.urls.length > 0) localStorage.setItem(PENDING_KEY, 'true');
+        else localStorage.removeItem(PENDING_KEY);
+        
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
+        localStorage.removeItem('LAST_CLOUD_LOAD');
+        location.reload();
+    }
+
+    function fullSystemReset() {
+        if (confirm("確定要重置所有資料嗎？")) {
+            localStorage.removeItem(STORAGE_KEY);
+            localStorage.removeItem(DATA_KEY);
+            localStorage.removeItem('LAST_CLOUD_LOAD');
+            localStorage.removeItem(PENDING_KEY);
+            localStorage.removeItem('LAST_SYNC_TIME');
+
+            location.reload();
+        }
+    }
+
+    function resetField(id) { if(confirm("確定清空嗎？")) document.getElementById(id).value = ""; }
+    
+    async function exportData() {
+        // 匯出時排除敏感的雲端金鑰，並且提供給 compressJSON 第 2 個參數進行縮排美化
+        const { binId: _, apiKey: __, ...safeSettings } = appData.settings;
+        const compressed = await compressJSON({ settings: safeSettings, stats: appData.stats }, 2);
+        
+        // 將 base64 字串存成二進位 .gz 檔案
+        const raw = atob(compressed);
+        const bytes = new Uint8Array(raw.length);
+        for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+        const blob = new Blob([bytes], { type: 'application/gzip' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `Vercount_${new Date().toISOString().split('T')[0]}.json.gz`;
+        a.click();
+    }
+    function triggerImport() { document.getElementById('import-file').click(); }
+
+
+    function handleFileImport(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const isGz = file.name.endsWith('.gz');
+
+        const applyImport = (d) => {
+            appData.stats = d.stats || {};
+            appData.settings = mergeDeep(DEFAULT_SETTINGS, d.settings || {});
+            localStorage.setItem(DATA_KEY, JSON.stringify(appData.stats));
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(appData.settings));
+            localStorage.setItem(PENDING_KEY, 'true');
+            location.reload();
+        };
+
+        if (isGz) {
+            // 讀取二進位 Gzip，解壓後還原
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                try {
+                    const d = await decompressBinary(e.target.result);
+                    applyImport(d);
+                } catch(err) {
+                    alert('匯入失敗：無法解壓縮 .gz 檔案，請確認格式正確');
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        } else {
+            // 讀取純文字 JSON
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    applyImport(JSON.parse(e.target.result));
+                } catch(err) {
+                    alert('匯入失敗，請檢查 JSON 檔案格式');
+                }
+            };
+            reader.readAsText(file);
+        }
+    }
+
+    window.onload = init;
+</script>
+    
+</body>
+</html>
