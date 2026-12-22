@@ -78,8 +78,8 @@ function renderLinks() {
         urlPrefix = "";
         urlSuffix = "/index.html";
     } else {
-        // 情況 3：其他（通常是 GitHub Pages 正式環境）
-        urlPrefix = "https://w1798.github.io/web/";
+        // 情況 3：其他（目前 myxchar3 測試站；未來主站仍是 https://w1798.github.io/web/）
+        urlPrefix = "https://myxchar3.github.io/web/";
         urlSuffix = "";
     }
 
