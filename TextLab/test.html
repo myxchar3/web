@@ -952,7 +952,8 @@ window.__pv_loadapp = function() {
                     <small style="color: #888; margin-right: 5px;">加入常用:</small>
                     <button class="secondary" style="padding: 2px 6px; font-size: 12px; margin-right: 4px;" onclick="insertSym('\\t')">Tab</button>
                     <button class="secondary" style="padding: 2px 6px; font-size: 12px;" onclick="insertSym('\\n')">換行</button>
-                </div>                 
+                </div>
+                <button class="secondary" id="themeBtn" onclick="toggleTheme()">☀️淺色模式</button>                 
            
             </div>
         </div>
@@ -981,8 +982,6 @@ window.__pv_loadapp = function() {
             <button class="secondary" style="background:#dc2626; margin-left: 10px;" onclick="resetTools()">重置參數</button>
             <span class="divider">|</span>
             <button class="red" onclick="undo()">⟲ 上一步</button>
-            <span class="divider">|</span>
-            <button class="secondary" id="themeBtn" onclick="toggleTheme()">☀️淺色模式</button>
         </div>
     </header>
     <main>
